@@ -7,7 +7,7 @@ export const COMPANY = {
   telHref: 'tel:+923404776702',
   website: 'https://httpswwwframex.com/',
   location: 'Karachi, Pakistan',
-  serviceAreas: 'DHA, Clifton, Bahria Town, PECHS, Gulshan & all Karachi',
+  serviceAreas: 'Shop# 4A Jail Road, Hyderabad Colony, Karachi',
   workingHours: 'Monday – Saturday, 9:00 AM – 7:00 PM',
   stats: [
     { value: '1,200+', label: 'Projects Delivered' },

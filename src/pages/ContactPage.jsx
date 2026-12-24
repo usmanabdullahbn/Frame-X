@@ -197,7 +197,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h4 className="font-display text-sm font-bold text-[#071B33]">
-                    Service Area
+                    Address
                   </h4>
                   <p className="text-sm text-slate-600">{COMPANY.location}</p>
                   <p className="text-xs text-slate-500">{COMPANY.serviceAreas}</p>
