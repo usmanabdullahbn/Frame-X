@@ -1,15 +1,22 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
+  ArrowDown,
   ArrowLeft,
+  Check,
   CheckCircle2,
   ClipboardPlus,
+  Copy,
+  Eye,
+  GitCompareArrows,
+  Maximize2,
   MessageCircle,
   Ruler,
   ShieldCheck,
   Sparkles,
   Volume2,
+  X,
 } from 'lucide-react';
 import { getProductBySlug, PRODUCTS } from '../data/products';
 import ResponsiveImage from '../components/ResponsiveImage';
@@ -18,26 +25,72 @@ import ArchitecturalVisualizer from '../components/ArchitecturalVisualizer';
 import { buildProductQuotationMessage, openWhatsApp } from '../utils/whatsapp';
 import { useQuote } from '../context/useQuote';
 
-const SIZE_PRESETS = [
+const SIZE_PRESETS_FT = [
   { label: '4×5 ft', w: 4, h: 5 },
   { label: '6×5 ft', w: 6, h: 5 },
   { label: '8×7 ft', w: 8, h: 7 },
   { label: '10×8 ft', w: 10, h: 8 },
 ];
 
+const UNIT_FACTORS = {
+  ft: 1,
+  in: 12,
+  mm: 304.8,
+};
+
+function formatForUnit(feetVal, unit) {
+  const num = feetVal * UNIT_FACTORS[unit];
+  return unit === 'ft' ? String(Number(num.toFixed(2))) : String(Math.round(num));
+}
+
 function ProductDetailContent({ product }) {
-  const { addItem } = useQuote();
+  const { addItem, compareIds, toggleCompare } = useQuote();
+  const configuratorRef = useRef(null);
 
   const [selectedImage, setSelectedImage] = useState(product.imageKey);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
   const [selectedFinishIdx, setSelectedFinishIdx] = useState(0);
   const [selectedGlassIdx, setSelectedGlassIdx] = useState(0);
-  const [widthFt, setWidthFt] = useState(String(product.defaultSize.width));
-  const [heightFt, setHeightFt] = useState(String(product.defaultSize.height));
+  const [unit, setUnit] = useState('ft');
+  const [widthInput, setWidthInput] = useState(String(product.defaultSize.width));
+  const [heightInput, setHeightInput] = useState(String(product.defaultSize.height));
   const [quantity, setQuantity] = useState('1');
   const [meshIncluded, setMeshIncluded] = useState(false);
   const [location, setLocation] = useState('');
   const [notes, setNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [showWaPreview, setShowWaPreview] = useState(false);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+
+  const isCompared = compareIds.includes(product.id);
+
+  // Show sticky quotation bar when user scrolls past the configurator
+  useEffect(() => {
+    const onScroll = () => {
+      const el = configuratorRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      setShowStickyBar(rect.bottom < 120);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Lightbox Escape key + scroll lock
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setLightboxOpen(false);
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [lightboxOpen]);
 
   const relatedProducts = useMemo(
     () =>
@@ -50,12 +103,14 @@ function ProductDetailContent({ product }) {
   const finishObj = product.finishes[selectedFinishIdx] || product.finishes[0];
   const glassObj = product.glassOptions[selectedGlassIdx] || product.glassOptions[0];
 
-  const w = parseFloat(widthFt);
-  const h = parseFloat(heightFt);
+  const rawW = parseFloat(widthInput);
+  const rawH = parseFloat(heightInput);
+  const wFt = Number.isFinite(rawW) ? rawW / UNIT_FACTORS[unit] : 0;
+  const hFt = Number.isFinite(rawH) ? rawH / UNIT_FACTORS[unit] : 0;
   const qty = Math.max(1, parseInt(quantity, 10) || 1);
-  const validDims = Number.isFinite(w) && w >= 0.5 && Number.isFinite(h) && h >= 0.5;
+  const validDims = wFt >= 0.5 && hFt >= 0.5;
 
-  const singleArea = validDims ? w * h : 0;
+  const singleArea = validDims ? wFt * hFt : 0;
   const totalArea = singleArea * qty;
   const effectiveRate =
     product.baseRatePerSqft +
@@ -63,9 +118,37 @@ function ProductDetailContent({ product }) {
     (meshIncluded ? 180 : 0);
   const estimatedTotal = totalArea * effectiveRate;
 
+  const handleUnitChange = (nextUnit) => {
+    if (nextUnit === unit) return;
+    if (wFt > 0) setWidthInput(formatForUnit(wFt, nextUnit));
+    if (hFt > 0) setHeightInput(formatForUnit(hFt, nextUnit));
+    setUnit(nextUnit);
+  };
+
+  const formattedMessage = buildProductQuotationMessage({
+    productName: product.name,
+    category: product.category,
+    widthFt: Number(wFt.toFixed(2)),
+    heightFt: Number(hFt.toFixed(2)),
+    quantity: qty,
+    finish: finishObj?.name,
+    glass: glassObj?.label,
+    meshIncluded,
+    estimatedArea: totalArea,
+    estimatedTotal,
+    location: location.trim(),
+    notes: notes.trim(),
+  });
+
   const validateBeforeAction = () => {
     if (!validDims) {
-      setErrorMsg('Please enter valid Width and Height (at least 0.5 ft each).');
+      setErrorMsg(
+        unit === 'ft'
+          ? 'Please enter valid Width and Height (at least 0.5 ft each).'
+          : unit === 'in'
+          ? 'Please enter valid Width and Height (at least 6 inches each).'
+          : 'Please enter valid Width and Height (at least 150 mm each).'
+      );
       return false;
     }
     setErrorMsg('');
@@ -74,21 +157,18 @@ function ProductDetailContent({ product }) {
 
   const handleGetWhatsAppQuotation = () => {
     if (!validateBeforeAction()) return;
-    const msg = buildProductQuotationMessage({
-      productName: product.name,
-      category: product.category,
-      widthFt: w,
-      heightFt: h,
-      quantity: qty,
-      finish: finishObj?.name,
-      glass: glassObj?.label,
-      meshIncluded,
-      estimatedArea: totalArea,
-      estimatedTotal,
-      location: location.trim(),
-      notes: notes.trim(),
-    });
-    openWhatsApp(msg);
+    openWhatsApp(formattedMessage);
+  };
+
+  const handleCopySpecs = async () => {
+    if (!validateBeforeAction()) return;
+    try {
+      await navigator.clipboard.writeText(formattedMessage);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // fallback ignored
+    }
   };
 
   const handleAddToQuoteList = () => {
@@ -100,8 +180,8 @@ function ProductDetailContent({ product }) {
         productName: product.shortName,
         category: product.category,
         imageKey: product.imageKey,
-        widthFt: w,
-        heightFt: h,
+        widthFt: Number(wFt.toFixed(2)),
+        heightFt: Number(hFt.toFixed(2)),
         quantity: qty,
         finish: finishObj?.name || 'Standard',
         glass: glassObj?.label || 'Standard',
@@ -115,33 +195,83 @@ function ProductDetailContent({ product }) {
   const isUpvc = product.category === 'upvc';
 
   return (
-    <div className="pt-18 min-h-screen bg-[#F8FAFC] animate-fade-in">
+    <div className="pt-18 min-h-screen bg-[#F8FAFC] animate-fade-in pb-24">
       {/* Breadcrumb */}
       <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-3.5 text-xs sm:text-sm text-slate-500 sm:px-6 lg:px-8">
-          <Link to="/" className="hover:text-[#071B33]">Home</Link>
-          <span>/</span>
-          <Link to={`/products/${product.category}`} className="hover:text-[#071B33] font-medium">
-            {isUpvc ? 'uPVC Systems' : 'Aluminium Systems'}
-          </Link>
-          <span>/</span>
-          <span className="truncate font-semibold text-[#071B33]">{product.shortName}</span>
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3.5 text-xs sm:text-sm text-slate-500 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-2 min-w-0">
+            <Link to="/" className="hover:text-[#071B33]">Home</Link>
+            <span>/</span>
+            <Link
+              to={`/products/${product.category}`}
+              className="hover:text-[#071B33] font-medium shrink-0"
+            >
+              {isUpvc ? 'uPVC Systems' : 'Aluminium Systems'}
+            </Link>
+            <span>/</span>
+            <span className="truncate font-semibold text-[#071B33]">
+              {product.shortName}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => toggleCompare(product.id, product.shortName)}
+            className={`hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold transition cursor-pointer ${
+              isCompared
+                ? 'bg-[#071B33] text-[#8BC0EE]'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`}
+          >
+            <GitCompareArrows className="h-3.5 w-3.5" />
+            {isCompared ? 'In Compare' : 'Compare'}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile-First Quick Header (Title + Price + Jump to Configurator) */}
+      <div className="lg:hidden border-b border-slate-200 bg-white px-4 py-4">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-[#173F82]">
+          {isUpvc ? 'uPVC System' : 'Aluminium System'} • {product.subcategory}
+        </div>
+        <h1 className="mt-1 font-display text-2xl font-extrabold text-[#071B33] leading-tight">
+          {product.name}
+        </h1>
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <div>
+            <span className="font-display text-xl font-black text-[#071B33]">
+              PKR {effectiveRate.toLocaleString()}
+            </span>
+            <span className="text-xs text-slate-500"> / sq ft</span>
+          </div>
+          <a
+            href="#configurator"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#071B33] px-3.5 py-2 text-xs font-bold text-white"
+          >
+            <span>Configure &amp; Quote</span>
+            <ArrowDown className="h-3.5 w-3.5" />
+          </a>
         </div>
       </div>
 
       {/* Main Product Section */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:py-10 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           {/* LEFT: Gallery + Interactive CAD Blueprint + Quick Badges */}
           <div className="lg:col-span-6 space-y-5">
-            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
-              <div className="relative aspect-[4/3] bg-slate-100">
+            <div className="group relative overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(true)}
+                aria-label="Zoom product image"
+                className="relative block w-full aspect-[4/3] bg-slate-100 cursor-zoom-in"
+              >
                 <ResponsiveImage
                   imageKey={selectedImage}
                   alt={product.name}
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   priority={true}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
                 <div className="absolute top-4 left-4 flex gap-2">
                   <span className="rounded-full bg-[#071B33]/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white backdrop-blur-md">
@@ -153,7 +283,11 @@ function ProductDetailContent({ product }) {
                     </span>
                   )}
                 </div>
-              </div>
+                <span className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-[#051324]/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md opacity-85 transition group-hover:opacity-100">
+                  <Maximize2 className="h-3.5 w-3.5" />
+                  Zoom
+                </span>
+              </button>
             </div>
 
             {/* Thumbnails */}
@@ -188,8 +322,8 @@ function ProductDetailContent({ product }) {
               product={product}
               finishHex={finishObj?.hex}
               finishName={finishObj?.name}
-              widthFt={validDims ? w : product.defaultSize.width}
-              heightFt={validDims ? h : product.defaultSize.height}
+              widthFt={validDims ? Number(wFt.toFixed(1)) : product.defaultSize.width}
+              heightFt={validDims ? Number(hFt.toFixed(1)) : product.defaultSize.height}
               glassLabel={glassObj?.label || ''}
               meshIncluded={meshIncluded}
             />
@@ -227,15 +361,18 @@ function ProductDetailContent({ product }) {
           </div>
 
           {/* RIGHT: E-Commerce Quotation Configurator */}
-          <div className="lg:col-span-6">
+          <div id="configurator" ref={configuratorRef} className="lg:col-span-6 scroll-mt-24">
             <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
-              <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#173F82]">
-                {product.subcategory} • Custom Fabricated
+              <div className="hidden lg:block">
+                <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#173F82]">
+                  {product.subcategory} • Custom Fabricated
+                </div>
+                <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold text-[#071B33] leading-tight">
+                  {product.name}
+                </h1>
               </div>
-              <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-extrabold text-[#071B33] leading-tight">
-                {product.name}
-              </h1>
-              <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
+
+              <p className="lg:mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
                 {product.description}
               </p>
 
@@ -311,43 +448,68 @@ function ProductDetailContent({ product }) {
                 </div>
               </div>
 
-              {/* 3. Dimensions & Quantity + 1-Click Presets */}
+              {/* 3. Dimensions + Unit Switcher (ft / in / mm) + 1-Click Presets */}
               <div className="mt-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
                   <label className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
                     <Ruler className="h-3.5 w-3.5 text-[#173F82]" />
-                    3. Dimensions (Feet) &amp; Quantity
+                    3. Dimensions &amp; Unit
                   </label>
-                  <div className="flex items-center gap-1.5">
-                    {SIZE_PRESETS.map((p) => (
+
+                  {/* Unit Switcher */}
+                  <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+                    {[
+                      { id: 'ft', label: 'Feet (ft)' },
+                      { id: 'in', label: 'Inches (in)' },
+                      { id: 'mm', label: 'mm' },
+                    ].map((u) => (
                       <button
-                        key={p.label}
+                        key={u.id}
                         type="button"
-                        onClick={() => {
-                          setWidthFt(String(p.w));
-                          setHeightFt(String(p.h));
-                          setErrorMsg('');
-                        }}
-                        className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-bold text-slate-600 transition hover:bg-[#0B2E54] hover:text-white cursor-pointer"
+                        onClick={() => handleUnitChange(u.id)}
+                        className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                          unit === u.id
+                            ? 'bg-[#071B33] text-white shadow-xs'
+                            : 'text-slate-600 hover:text-[#071B33]'
+                        }`}
                       >
-                        {p.label}
+                        {u.label}
                       </button>
                     ))}
                   </div>
                 </div>
 
+                {/* 1-Click Standard Size Presets */}
+                <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                  <span className="text-[11px] text-slate-400 mr-1">Quick Sizes:</span>
+                  {SIZE_PRESETS_FT.map((p) => (
+                    <button
+                      key={p.label}
+                      type="button"
+                      onClick={() => {
+                        setWidthInput(formatForUnit(p.w, unit));
+                        setHeightInput(formatForUnit(p.h, unit));
+                        setErrorMsg('');
+                      }}
+                      className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:bg-[#0B2E54] hover:text-white cursor-pointer"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="grid grid-cols-3 gap-3">
                   <div>
                     <label className="text-[11px] font-medium text-slate-500">
-                      Width (ft)
+                      Width ({unit})
                     </label>
                     <input
                       type="number"
-                      min="0.5"
-                      step="0.5"
-                      value={widthFt}
+                      min="0"
+                      step={unit === 'ft' ? '0.5' : '1'}
+                      value={widthInput}
                       onChange={(e) => {
-                        setWidthFt(e.target.value);
+                        setWidthInput(e.target.value);
                         setErrorMsg('');
                       }}
                       className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-[#071B33] focus:border-[#173F82] focus:outline-none"
@@ -355,15 +517,15 @@ function ProductDetailContent({ product }) {
                   </div>
                   <div>
                     <label className="text-[11px] font-medium text-slate-500">
-                      Height (ft)
+                      Height ({unit})
                     </label>
                     <input
                       type="number"
-                      min="0.5"
-                      step="0.5"
-                      value={heightFt}
+                      min="0"
+                      step={unit === 'ft' ? '0.5' : '1'}
+                      value={heightInput}
                       onChange={(e) => {
-                        setHeightFt(e.target.value);
+                        setHeightInput(e.target.value);
                         setErrorMsg('');
                       }}
                       className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-[#071B33] focus:border-[#173F82] focus:outline-none"
@@ -406,7 +568,7 @@ function ProductDetailContent({ product }) {
                   type="text"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  placeholder="Site Area (e.g. DHA Ph 6, Bahria)"
+                  placeholder="Site Area (e.g. Gulshan, DHA, PECHS)"
                   className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 focus:border-[#173F82] focus:bg-white focus:outline-none"
                 />
               </div>
@@ -434,7 +596,7 @@ function ProductDetailContent({ product }) {
                 </div>
               </div>
 
-              {/* Primary & Secondary CTAs (Replaces Add to Cart -> Get Quotation) */}
+              {/* Primary & Secondary CTAs */}
               <div className="mt-5 flex flex-col sm:flex-row gap-3">
                 <button
                   type="button"
@@ -453,6 +615,42 @@ function ProductDetailContent({ product }) {
                   <span>Add to Quote List</span>
                 </button>
               </div>
+
+              {/* Utility Row: Copy Specs + Preview WhatsApp Message */}
+              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={handleCopySpecs}
+                  className="inline-flex items-center gap-1.5 font-semibold text-slate-600 hover:text-[#071B33] cursor-pointer"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[#25D366]" />
+                      <span className="text-[#1DA851]">Specs Copied!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Copy Quote Specs to Share</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowWaPreview((v) => !v)}
+                  className="inline-flex items-center gap-1 font-semibold text-[#173F82] hover:underline cursor-pointer"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>{showWaPreview ? 'Hide WA Preview' : 'Preview WA Message'}</span>
+                </button>
+              </div>
+
+              {showWaPreview && (
+                <pre className="mt-3 max-h-44 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-[11px] leading-relaxed text-slate-700 font-sans animate-fade-in">
+                  {formattedMessage}
+                </pre>
+              )}
             </div>
           </div>
         </div>
@@ -542,6 +740,73 @@ function ProductDetailContent({ product }) {
           </div>
         )}
       </section>
+
+      {/* Sticky Bottom Quotation Conversion Bar (appears when scrolled past configurator) */}
+      {showStickyBar && (
+        <div className="fixed bottom-0 left-0 right-0 z-[55] border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-[0_-8px_30px_rgba(7,27,51,0.12)] animate-fade-up">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+            <div className="min-w-0">
+              <div className="truncate font-display text-sm sm:text-base font-extrabold text-[#071B33]">
+                {product.shortName}
+              </div>
+              <div className="text-xs text-slate-500 truncate">
+                {totalArea.toFixed(1)} sq ft • {finishObj?.name} •{' '}
+                <strong className="text-[#173F82]">
+                  Est. PKR {Math.round(estimatedTotal).toLocaleString()}
+                </strong>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleAddToQuoteList}
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-[#071B33] hover:bg-slate-50 cursor-pointer"
+              >
+                <ClipboardPlus className="h-4 w-4" />
+                Add to Quote List
+              </button>
+              <button
+                type="button"
+                onClick={handleGetWhatsAppQuotation}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md hover:bg-[#1DA851] cursor-pointer"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>Get Quotation</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fullscreen Image Lightbox */}
+      {lightboxOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#051324]/92 backdrop-blur-md p-4 animate-fade-in"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label="Close zoom view"
+            className="absolute top-5 right-5 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"
+          >
+            <X className="h-6 w-6" />
+          </button>
+          <div
+            className="max-h-[88vh] max-w-5xl overflow-hidden rounded-2xl shadow-2xl animate-scale-in"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <ResponsiveImage
+              imageKey={selectedImage}
+              alt={product.name}
+              sizes="100vw"
+              priority={true}
+              className="max-h-[85vh] w-auto object-contain"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

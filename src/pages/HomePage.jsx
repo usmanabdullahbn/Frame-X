@@ -25,8 +25,14 @@ const FeaturedProductsSection = lazy(() =>
 const PerformanceSimulatorSection = lazy(() =>
   import('../sections/PerformanceSimulatorSection.jsx')
 );
+const SmartFinderSection = lazy(() =>
+  import('../sections/SmartFinderSection.jsx')
+);
 const ComparisonSection = lazy(() =>
   import('../sections/ComparisonSection.jsx')
+);
+const ProjectsAndFaqSection = lazy(() =>
+  import('../sections/ProjectsAndFaqSection.jsx')
 );
 const ProcessAndWhySection = lazy(() =>
   import('../sections/ProcessAndWhySection.jsx')
@@ -195,8 +201,16 @@ export default function HomePage() {
         <PerformanceSimulatorSection />
       </LazySection>
 
+      <LazySection minHeight="520px">
+        <SmartFinderSection />
+      </LazySection>
+
       <LazySection minHeight="480px">
         <ComparisonSection />
+      </LazySection>
+
+      <LazySection minHeight="720px">
+        <ProjectsAndFaqSection />
       </LazySection>
 
       <LazySection minHeight="640px">

@@ -12,6 +12,7 @@ export function QuoteProvider({ children }) {
       return [];
     }
   });
+  const [compareIds, setCompareIds] = useState([]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -41,6 +42,22 @@ export function QuoteProvider({ children }) {
     if (open) setIsDrawerOpen(true);
   }, []);
 
+  const updateQuantity = useCallback((uid, delta) => {
+    setItems((prev) =>
+      prev.map((item) => {
+        if (item.uid !== uid) return item;
+        const oldQty = Math.max(1, Number(item.quantity) || 1);
+        const newQty = Math.max(1, oldQty + delta);
+        const unitCost = (Number(item.estimatedTotal) || 0) / oldQty;
+        return {
+          ...item,
+          quantity: newQty,
+          estimatedTotal: unitCost * newQty,
+        };
+      })
+    );
+  }, []);
+
   const removeItem = useCallback((uid) => {
     setItems((prev) => prev.filter((i) => i.uid !== uid));
   }, []);
@@ -48,6 +65,22 @@ export function QuoteProvider({ children }) {
   const clearItems = useCallback(() => {
     setItems([]);
   }, []);
+
+  const toggleCompare = useCallback((productId, productName) => {
+    setCompareIds((prev) => {
+      if (prev.includes(productId)) {
+        return prev.filter((id) => id !== productId);
+      }
+      if (prev.length >= 3) {
+        setToast('You can compare up to 3 systems at once');
+        return prev;
+      }
+      setToast(`Added "${productName}" to Compare`);
+      return [...prev, productId];
+    });
+  }, []);
+
+  const clearCompare = useCallback(() => setCompareIds([]), []);
 
   const openDrawer = useCallback(() => setIsDrawerOpen(true), []);
   const closeDrawer = useCallback(() => setIsDrawerOpen(false), []);
@@ -60,10 +93,14 @@ export function QuoteProvider({ children }) {
         isDrawerOpen,
         toast,
         addItem,
+        updateQuantity,
         removeItem,
         clearItems,
         openDrawer,
         closeDrawer,
+        compareIds,
+        toggleCompare,
+        clearCompare,
       }}
     >
       {children}

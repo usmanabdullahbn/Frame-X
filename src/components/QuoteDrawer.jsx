@@ -1,14 +1,30 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList, MessageCircle, Trash2, X } from 'lucide-react';
+import {
+  ClipboardList,
+  Eye,
+  MessageCircle,
+  Minus,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useQuote } from '../context/useQuote';
 import { buildQuoteListMessage, openWhatsApp } from '../utils/whatsapp';
 import ResponsiveImage from './ResponsiveImage';
 
 export default function QuoteDrawer() {
-  const { items, isDrawerOpen, closeDrawer, removeItem, clearItems } = useQuote();
+  const {
+    items,
+    isDrawerOpen,
+    closeDrawer,
+    updateQuantity,
+    removeItem,
+    clearItems,
+  } = useQuote();
   const [customerName, setCustomerName] = useState('');
   const [location, setLocation] = useState('');
+  const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
     if (!isDrawerOpen) return;
@@ -27,18 +43,26 @@ export default function QuoteDrawer() {
   if (!isDrawerOpen) return null;
 
   const totalArea = items.reduce(
-    (sum, i) => sum + (Number(i.widthFt) || 0) * (Number(i.heightFt) || 0) * (Number(i.quantity) || 1),
+    (sum, i) =>
+      sum +
+      (Number(i.widthFt) || 0) *
+        (Number(i.heightFt) || 0) *
+        (Number(i.quantity) || 1),
     0
   );
   const totalEst = items.reduce((sum, i) => sum + (Number(i.estimatedTotal) || 0), 0);
 
+  const formattedMsg =
+    items.length > 0
+      ? buildQuoteListMessage(items, {
+          name: customerName.trim(),
+          location: location.trim(),
+        })
+      : '';
+
   const handleSendWhatsApp = () => {
     if (items.length === 0) return;
-    const msg = buildQuoteListMessage(items, {
-      name: customerName.trim(),
-      location: location.trim(),
-    });
-    openWhatsApp(msg);
+    openWhatsApp(formattedMsg);
   };
 
   return (
@@ -84,8 +108,8 @@ export default function QuoteDrawer() {
                 Your Quote List is Empty
               </h3>
               <p className="mt-1.5 max-w-xs text-sm text-slate-500">
-                Browse uPVC or Aluminium systems and tap "+" or "Add to Quote List" to
-                estimate multiple openings together.
+                Browse uPVC or Aluminium systems and tap &quot;+&quot; or &quot;Add to
+                Quote List&quot; to estimate multiple openings together.
               </p>
               <Link
                 to="/products"
@@ -101,11 +125,11 @@ export default function QuoteDrawer() {
                 key={item.uid}
                 className="flex gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
               >
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-200">
+                <div className="h-18 w-18 shrink-0 overflow-hidden rounded-lg bg-slate-200">
                   <ResponsiveImage
                     imageKey={item.imageKey}
                     alt={item.productName}
-                    sizes="64px"
+                    sizes="72px"
                     className="h-full w-full object-cover"
                   />
                 </div>
@@ -128,16 +152,40 @@ export default function QuoteDrawer() {
                     </button>
                   </div>
                   <p className="mt-0.5 text-xs text-slate-600">
-                    {item.widthFt}ft × {item.heightFt}ft • Qty {item.quantity} •{' '}
-                    {item.finish}
+                    {item.widthFt}ft × {item.heightFt}ft • {item.finish}
                   </p>
                   <p className="text-[11px] text-slate-500 truncate">
                     {item.glass}
                     {item.meshIncluded ? ' + Mesh' : ''}
                   </p>
-                  <p className="mt-1 text-xs font-bold text-[#173F82]">
-                    Est. PKR {Math.round(item.estimatedTotal || 0).toLocaleString()}
-                  </p>
+
+                  {/* Quantity +/- & Estimate Row */}
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white">
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(item.uid, -1)}
+                        aria-label="Decrease quantity"
+                        className="px-2 py-1 text-slate-600 hover:bg-slate-100 hover:text-[#071B33] cursor-pointer"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <span className="px-2.5 text-xs font-bold text-[#071B33]">
+                        {item.quantity}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(item.uid, 1)}
+                        aria-label="Increase quantity"
+                        className="px-2 py-1 text-slate-600 hover:bg-slate-100 hover:text-[#071B33] cursor-pointer"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                    </div>
+                    <p className="text-xs font-bold text-[#173F82]">
+                      Est. PKR {Math.round(item.estimatedTotal || 0).toLocaleString()}
+                    </p>
+                  </div>
                 </div>
               </div>
             ))
@@ -159,7 +207,7 @@ export default function QuoteDrawer() {
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
-                placeholder="Area (e.g. DHA Ph 8)"
+                placeholder="Area (e.g. Gulshan, DHA)"
                 className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-[#173F82] focus:outline-none"
               />
             </div>
@@ -177,6 +225,12 @@ export default function QuoteDrawer() {
               </div>
             </div>
 
+            {showPreview && (
+              <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-white p-3 text-[11px] leading-relaxed text-slate-700 font-sans">
+                {formattedMsg}
+              </pre>
+            )}
+
             <button
               type="button"
               onClick={handleSendWhatsApp}
@@ -186,13 +240,23 @@ export default function QuoteDrawer() {
               <span>Send Full Quotation on WhatsApp</span>
             </button>
 
-            <button
-              type="button"
-              onClick={clearItems}
-              className="w-full text-center text-xs font-medium text-slate-500 hover:text-red-600 cursor-pointer"
-            >
-              Clear Quote List
-            </button>
+            <div className="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={() => setShowPreview((v) => !v)}
+                className="inline-flex items-center gap-1 font-semibold text-[#173F82] hover:underline cursor-pointer"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                {showPreview ? 'Hide WA Preview' : 'Preview WA Message'}
+              </button>
+              <button
+                type="button"
+                onClick={clearItems}
+                className="font-medium text-slate-500 hover:text-red-600 cursor-pointer"
+              >
+                Clear List
+              </button>
+            </div>
           </div>
         )}
       </aside>

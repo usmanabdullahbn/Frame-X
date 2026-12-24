@@ -7,6 +7,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import FloatingWhatsApp from './components/FloatingWhatsApp';
 import QuoteDrawer from './components/QuoteDrawer';
+import CompareBar from './components/CompareBar';
 import ScrollProgress from './components/ScrollProgress';
 
 // Lazy-loaded route chunks (EP-10 Code Splitting: each page downloads only when visited)
@@ -80,6 +81,7 @@ export default function App() {
           </main>
           <Footer />
           <FloatingWhatsApp />
+          <CompareBar />
           <QuoteToast />
           <QuoteDrawer />
         </div>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, MessageCircle, Plus, ShieldCheck, Volume2 } from 'lucide-react';
+import { ArrowUpRight, GitCompareArrows, MessageCircle, Plus, ShieldCheck, Volume2 } from 'lucide-react';
 import ResponsiveImage from './ResponsiveImage';
 import { buildProductQuotationMessage, openWhatsApp } from '../utils/whatsapp';
 import { useQuote } from '../context/useQuote';
@@ -14,8 +14,9 @@ function prefetchProductDetail() {
 }
 
 export default function ProductCard({ product }) {
-  const { addItem } = useQuote();
+  const { addItem, compareIds, toggleCompare } = useQuote();
   const isUpvc = product.category === 'upvc';
+  const isCompared = compareIds.includes(product.id);
 
   const handleDirectWhatsApp = (e) => {
     e.preventDefault();
@@ -75,22 +76,41 @@ export default function ProductCard({ product }) {
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#051324]/70 via-transparent to-transparent opacity-60 transition-opacity group-hover:opacity-75" />
 
-        {/* Top Badges */}
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-          <span
-            className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider backdrop-blur-md ${
-              isUpvc
-                ? 'bg-white/90 text-[#0B2E54]'
-                : 'bg-[#071B33]/85 text-[#8BC0EE] border border-white/15'
+        {/* Top Badges + Compare Toggle */}
+        <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            <span
+              className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider backdrop-blur-md ${
+                isUpvc
+                  ? 'bg-white/90 text-[#0B2E54]'
+                  : 'bg-[#071B33]/85 text-[#8BC0EE] border border-white/15'
+              }`}
+            >
+              {isUpvc ? 'uPVC' : 'Aluminium'}
+            </span>
+            {product.badge && (
+              <span className="rounded-full bg-[#173F82]/90 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
+                {product.badge}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleCompare(product.id, product.shortName);
+            }}
+            title={isCompared ? 'Remove from Compare' : 'Compare Side-by-Side'}
+            aria-label={`Compare ${product.shortName}`}
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition cursor-pointer ${
+              isCompared
+                ? 'bg-[#5B9BD5] text-[#051324] shadow'
+                : 'bg-[#051324]/60 text-white hover:bg-white hover:text-[#071B33]'
             }`}
           >
-            {isUpvc ? 'uPVC' : 'Aluminium'}
-          </span>
-          {product.badge && (
-            <span className="rounded-full bg-[#173F82]/90 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-md">
-              {product.badge}
-            </span>
-          )}
+            <GitCompareArrows className="h-3.5 w-3.5" />
+          </button>
         </div>
 
         {/* Bottom Price Guide Pill */}
