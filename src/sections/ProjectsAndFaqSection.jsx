@@ -102,7 +102,7 @@ export default function ProjectsAndFaqSection() {
                   key={tab}
                   type="button"
                   onClick={() => setFilter(tab)}
-                  className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                  className={`rounded-lg px-4 py-2 text-xs font-bold transition cursor-pointer ${
                     filter === tab
                       ? 'bg-[#071B33] text-white'
                       : 'text-slate-600 hover:text-[#071B33]'

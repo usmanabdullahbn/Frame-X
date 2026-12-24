@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -398,7 +399,7 @@ function ProductDetailContent({ product }) {
                       key={f.name}
                       type="button"
                       onClick={() => setSelectedFinishIdx(idx)}
-                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold transition cursor-pointer ${
+                      className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition cursor-pointer ${
                         selectedFinishIdx === idx
                           ? 'border-[#173F82] bg-[#0B2E54]/5 text-[#071B33] ring-2 ring-[#173F82]/20'
                           : 'border-slate-200 text-slate-600 hover:border-slate-300'
@@ -467,7 +468,7 @@ function ProductDetailContent({ product }) {
                         key={u.id}
                         type="button"
                         onClick={() => handleUnitChange(u.id)}
-                        className={`rounded-md px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
+                        className={`rounded-md px-3 py-2 text-xs font-bold transition cursor-pointer ${
                           unit === u.id
                             ? 'bg-[#071B33] text-white shadow-xs'
                             : 'text-slate-600 hover:text-[#071B33]'
@@ -491,7 +492,7 @@ function ProductDetailContent({ product }) {
                         setHeightInput(formatForUnit(p.h, unit));
                         setErrorMsg('');
                       }}
-                      className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 transition hover:bg-[#0B2E54] hover:text-white cursor-pointer"
+                      className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-[#0B2E54] hover:text-white cursor-pointer"
                     >
                       {p.label}
                     </button>
@@ -601,7 +602,7 @@ function ProductDetailContent({ product }) {
                 <button
                   type="button"
                   onClick={handleGetWhatsAppQuotation}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-6 py-4 text-base font-extrabold text-white shadow-xl shadow-[#25D366]/25 transition hover:bg-[#1DA851] hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer"
+                  className="flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-2xl bg-[#25D366] px-5 py-4 text-sm sm:text-base font-extrabold text-white shadow-xl shadow-[#25D366]/25 transition hover:bg-[#1DA851] hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer"
                 >
                   <MessageCircle className="h-5 w-5" />
                   <span>Get Quotation on WhatsApp</span>
@@ -741,72 +742,77 @@ function ProductDetailContent({ product }) {
         )}
       </section>
 
-      {/* Sticky Bottom Quotation Conversion Bar (appears when scrolled past configurator) */}
-      {showStickyBar && (
-        <div className="fixed bottom-0 left-0 right-0 z-[55] border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-[0_-8px_30px_rgba(7,27,51,0.12)] animate-fade-up">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
-            <div className="min-w-0">
-              <div className="truncate font-display text-sm sm:text-base font-extrabold text-[#071B33]">
-                {product.shortName}
+      {/* Sticky Bottom Quotation Conversion Bar (portal to body so z-index never clashes) */}
+      {showStickyBar &&
+        createPortal(
+          <div className="fixed bottom-0 left-0 right-0 z-[55] border-t border-slate-200 bg-white/95 backdrop-blur-md shadow-[0_-8px_30px_rgba(7,27,51,0.12)] animate-fade-up">
+            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+              <div className="min-w-0">
+                <div className="truncate font-display text-sm sm:text-base font-extrabold text-[#071B33]">
+                  {product.shortName}
+                </div>
+                <div className="text-xs text-slate-600 flex items-center gap-1.5 flex-wrap">
+                  <strong className="text-[#173F82] font-extrabold">
+                    PKR {Math.round(estimatedTotal).toLocaleString()}
+                  </strong>
+                  <span>• {totalArea.toFixed(1)} sq ft</span>
+                  <span className="hidden sm:inline">• {finishObj?.name}</span>
+                </div>
               </div>
-              <div className="text-xs text-slate-500 truncate">
-                {totalArea.toFixed(1)} sq ft • {finishObj?.name} •{' '}
-                <strong className="text-[#173F82]">
-                  Est. PKR {Math.round(estimatedTotal).toLocaleString()}
-                </strong>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleAddToQuoteList}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-[#071B33] hover:bg-slate-50 cursor-pointer"
+                >
+                  <ClipboardPlus className="h-4 w-4" />
+                  Add to Quote List
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGetWhatsAppQuotation}
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#25D366] px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md hover:bg-[#1DA851] cursor-pointer"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span>Get Quotation</span>
+                </button>
               </div>
             </div>
+          </div>,
+          document.body
+        )}
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleAddToQuoteList}
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-[#071B33] hover:bg-slate-50 cursor-pointer"
-              >
-                <ClipboardPlus className="h-4 w-4" />
-                Add to Quote List
-              </button>
-              <button
-                type="button"
-                onClick={handleGetWhatsAppQuotation}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-4 sm:px-5 py-2.5 text-xs sm:text-sm font-extrabold text-white shadow-md hover:bg-[#1DA851] cursor-pointer"
-              >
-                <MessageCircle className="h-4 w-4" />
-                <span>Get Quotation</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Fullscreen Image Lightbox */}
-      {lightboxOpen && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#051324]/92 backdrop-blur-md p-4 animate-fade-in"
-          onClick={() => setLightboxOpen(false)}
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(false)}
-            aria-label="Close zoom view"
-            className="absolute top-5 right-5 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"
-          >
-            <X className="h-6 w-6" />
-          </button>
+      {/* Fullscreen Image Lightbox (Portal to document.body at z-[120], strictly above fixed Navbar) */}
+      {lightboxOpen &&
+        createPortal(
           <div
-            className="max-h-[88vh] max-w-5xl overflow-hidden rounded-2xl shadow-2xl animate-scale-in"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-[120] flex items-center justify-center bg-[#051324]/92 backdrop-blur-md p-4 sm:p-8 animate-fade-in"
+            onClick={() => setLightboxOpen(false)}
           >
-            <ResponsiveImage
-              imageKey={selectedImage}
-              alt={product.name}
-              sizes="100vw"
-              priority={true}
-              className="max-h-[85vh] w-auto object-contain"
-            />
-          </div>
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(false)}
+              aria-label="Close zoom view"
+              className="fixed top-5 right-5 z-[125] flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white border border-white/20 hover:bg-white/25 cursor-pointer"
+            >
+              <X className="h-6 w-6" />
+            </button>
+            <div
+              className="max-h-[86vh] max-w-5xl overflow-hidden rounded-2xl shadow-2xl animate-scale-in"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <ResponsiveImage
+                imageKey={selectedImage}
+                alt={product.name}
+                sizes="100vw"
+                priority={true}
+                className="max-h-[84vh] w-auto object-contain"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

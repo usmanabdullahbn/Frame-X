@@ -69,7 +69,7 @@ export default function ArchitecturalVisualizer({
           <button
             type="button"
             onClick={() => setIsOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-bold text-[#8BC0EE] border border-white/15 transition hover:bg-white/20 hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white/10 px-3.5 py-2 text-xs font-bold text-[#8BC0EE] border border-white/15 transition hover:bg-white/20 hover:text-white cursor-pointer"
           >
             {isOpen ? (
               <>

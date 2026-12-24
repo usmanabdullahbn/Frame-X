@@ -49,18 +49,53 @@ export default function ComparisonSection() {
         </Reveal>
 
         <Reveal delay={100}>
-          <div className="overflow-hidden rounded-3xl border border-slate-200 shadow-sm">
+          {/* Mobile Stacked Cards (zero horizontal clipping on 375px) */}
+          <div className="md:hidden space-y-3">
+            {ROWS.map((row) => (
+              <div
+                key={row.feature}
+                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+              >
+                <div className="font-display text-sm font-extrabold text-[#071B33] mb-3">
+                  {row.feature}
+                </div>
+                <div className="space-y-2 text-xs">
+                  <div className="rounded-xl bg-[#0B2E54]/5 p-3">
+                    <div className="font-bold uppercase tracking-wider text-[10px] text-[#173F82] mb-1">
+                      Frame-X uPVC Systems
+                    </div>
+                    <div className="flex items-start gap-1.5 text-slate-700">
+                      <Check className="h-3.5 w-3.5 mt-0.5 shrink-0 text-[#173F82]" />
+                      <span>{row.upvc}</span>
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-emerald-50/70 p-3">
+                    <div className="font-bold uppercase tracking-wider text-[10px] text-emerald-700 mb-1">
+                      Frame-X Aluminium Systems
+                    </div>
+                    <div className="flex items-start gap-1.5 text-slate-700">
+                      <Check className="h-3.5 w-3.5 mt-0.5 shrink-0 text-emerald-600" />
+                      <span>{row.alum}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Tablet & Desktop 3-Column Table */}
+          <div className="hidden md:block overflow-hidden rounded-3xl border border-slate-200 shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
                   <tr className="bg-[#071B33] text-white">
-                    <th className="py-4 px-4 sm:px-6 font-display text-xs sm:text-sm font-bold uppercase tracking-wider">
+                    <th className="py-4 px-5 lg:px-6 font-display text-xs sm:text-sm font-bold uppercase tracking-wider">
                       Performance Factor
                     </th>
-                    <th className="py-4 px-4 sm:px-6 font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-[#8BC0EE]">
+                    <th className="py-4 px-5 lg:px-6 font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-[#8BC0EE]">
                       Frame-X uPVC Systems
                     </th>
-                    <th className="py-4 px-4 sm:px-6 font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-300">
+                    <th className="py-4 px-5 lg:px-6 font-display text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-300">
                       Frame-X Aluminium Systems
                     </th>
                   </tr>
@@ -71,14 +106,14 @@ export default function ComparisonSection() {
                       key={row.feature}
                       className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}
                     >
-                      <td className="py-4 px-4 sm:px-6 font-bold text-[#071B33]">{row.feature}</td>
-                      <td className="py-4 px-4 sm:px-6 text-slate-700">
+                      <td className="py-4 px-5 lg:px-6 font-bold text-[#071B33]">{row.feature}</td>
+                      <td className="py-4 px-5 lg:px-6 text-slate-700">
                         <span className="inline-flex items-start gap-2">
                           <Check className="h-4 w-4 mt-0.5 shrink-0 text-[#173F82]" />
                           {row.upvc}
                         </span>
                       </td>
-                      <td className="py-4 px-4 sm:px-6 text-slate-700">
+                      <td className="py-4 px-5 lg:px-6 text-slate-700">
                         <span className="inline-flex items-start gap-2">
                           <Check className="h-4 w-4 mt-0.5 shrink-0 text-emerald-600" />
                           {row.alum}

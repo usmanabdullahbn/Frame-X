@@ -141,9 +141,9 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 pb-14 sm:pb-6 sm:pr-44 text-xs text-slate-500 sm:flex-row">
-          <p>© {CURRENT_YEAR} {COMPANY.fullName}. All rights reserved.</p>
-          <div className="flex gap-5">
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 pb-16 sm:pb-6 sm:pr-44 text-xs text-slate-500 sm:flex-row">
+          <p className="text-center sm:text-left">© {CURRENT_YEAR} {COMPANY.fullName}. All rights reserved.</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
             <Link to="/products/upvc" className="hover:text-slate-300">uPVC Catalog</Link>
             <Link to="/products/aluminium" className="hover:text-slate-300">Aluminium Catalog</Link>
             <Link to="/calculator" className="hover:text-slate-300">Cost Calculator</Link>

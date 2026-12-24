@@ -107,7 +107,7 @@ function ProductsCatalogContent({ activeCategory }) {
                 key={sub}
                 type="button"
                 onClick={() => setSubcategory(sub)}
-                className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                className={`shrink-0 rounded-full px-4 py-2.5 text-xs font-bold transition cursor-pointer ${
                   subcategory === sub
                     ? 'bg-[#071B33] text-white'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -135,7 +135,7 @@ function ProductsCatalogContent({ activeCategory }) {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               aria-label="Sort products"
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs sm:text-sm font-semibold text-slate-700 focus:border-[#173F82] focus:outline-none"
+              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs sm:text-sm font-semibold text-slate-700 focus:border-[#173F82] focus:outline-none"
             >
               <option value="featured">Sort: Featured</option>
               <option value="price-asc">Rate: Low to High</option>

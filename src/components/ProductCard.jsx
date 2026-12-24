@@ -103,13 +103,13 @@ export default function ProductCard({ product }) {
             }}
             title={isCompared ? 'Remove from Compare' : 'Compare Side-by-Side'}
             aria-label={`Compare ${product.shortName}`}
-            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition cursor-pointer ${
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full backdrop-blur-md transition cursor-pointer ${
               isCompared
                 ? 'bg-[#5B9BD5] text-[#051324] shadow'
                 : 'bg-[#051324]/60 text-white hover:bg-white hover:text-[#071B33]'
             }`}
           >
-            <GitCompareArrows className="h-3.5 w-3.5" />
+            <GitCompareArrows className="h-4 w-4" />
           </button>
         </div>
 

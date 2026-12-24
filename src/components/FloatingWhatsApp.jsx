@@ -1,11 +1,22 @@
 import { useLocation } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
 import { buildWhatsAppUrl } from '../utils/whatsapp';
+import { useQuote } from '../context/useQuote';
 
 export default function FloatingWhatsApp() {
   const { pathname } = useLocation();
-  // Product detail pages already have a dedicated prominent WhatsApp configurator CTA
-  if (pathname.startsWith('/product/')) return null;
+  const { compareIds } = useQuote();
+
+  // Hide on pages that already have a dedicated prominent WhatsApp CTA,
+  // or when the bottom Compare Bar is active (prevents mobile/tablet overlap)
+  if (
+    pathname.startsWith('/product/') ||
+    pathname === '/calculator' ||
+    pathname === '/contact' ||
+    compareIds.length > 0
+  ) {
+    return null;
+  }
 
   return (
     <a

@@ -33,7 +33,7 @@ export default function CompareBar() {
   return (
     <>
       {/* Floating Compare Pill */}
-      <div className="fixed bottom-5 left-5 z-[60] max-w-[calc(100vw-2.5rem)] animate-toast">
+      <div className="fixed bottom-4 left-4 right-4 sm:right-auto z-[65] animate-toast">
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#5B9BD5]/40 bg-[#071B33]/95 px-4 py-3 text-white shadow-2xl backdrop-blur-md">
           <div className="flex items-center gap-2">
             <GitCompareArrows className="h-4 w-4 text-[#8BC0EE]" />

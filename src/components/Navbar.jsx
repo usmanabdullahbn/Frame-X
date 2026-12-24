@@ -69,7 +69,7 @@ export default function Navbar() {
   };
 
   const navLinkClass = ({ isActive }) =>
-    `whitespace-nowrap text-sm font-semibold transition-colors ${
+    `whitespace-nowrap text-[13px] xl:text-sm font-semibold transition-colors ${
       isActive ? 'text-[#8BC0EE]' : 'text-slate-200 hover:text-white'
     }`;
 
@@ -82,7 +82,7 @@ export default function Navbar() {
             : 'bg-[#071B33]/85 backdrop-blur-sm border-b border-white/5'
         }`}
       >
-        <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Brand Logo (Inline SVG - Zero Network Requests) */}
           <Link to="/" className="flex items-center gap-2.5 group">
             <svg
@@ -119,7 +119,7 @@ export default function Navbar() {
           </Link>
 
           {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-5 xl:gap-7">
+          <nav className="hidden lg:flex items-center gap-4 xl:gap-6">
             <NavLink to="/" end className={navLinkClass}>
               Home
             </NavLink>
